@@ -2,81 +2,108 @@ import numpy as np
 from scipy import stats
 
 def lnprior_gaussian(x, **kwargs):
-    """
-    Log-Gaussian prior based on user-input. If not specified, mu and sigma
-    will be derived from the init and plim, with plim occurring at 5-sigma
-    for the maximum plim from the mean.
-    """
-    sigma_level = 5
-    loc = kwargs['prior'].get('loc', kwargs['init'])
-    scale = kwargs['prior'].get('scale', np.max(np.abs(kwargs['plim']))/sigma_level)
-    return stats.norm.logpdf(x, loc=loc, scale=scale)
+    x = np.asarray(x)
+    prior = kwargs.get('prior', {})
+    lo, hi = kwargs.get('plim')
+    nsigma = prior.get('nsigma', 5)
+    mu = prior.get('mu', prior.get('loc', kwargs.get('init', 0.5*(lo+hi))))
+    sigma = prior.get('sigma', prior.get('scale', np.max([hi-mu,mu-lo])/nsigma))
+    lp = stats.norm.logpdf(x, loc=mu, scale=sigma)
+    return np.where((x >= lo) & (x <= hi), lp, -np.inf)
 
 
 def lnprior_halfnorm(x, **kwargs):
-    """
-    Half Log-Normal prior based on user-input. If not specified, mu and sigma
-    will be derived from the init and plim, with plim occurring at 5-sigma
-    for the maximum plim from the mean.
-    """
-    sigma_level = 5
-    x = np.abs(x)
-    loc = kwargs['prior'].get('loc', kwargs['plim'][0])
-    scale = kwargs['prior'].get('scale', np.max(np.abs(kwargs['plim']))/sigma_level)
-    return stats.halfnorm.logpdf(x, loc=loc, scale=scale)
+    x = np.abs(np.asarray(x))
+    prior = kwargs.get('prior', {})
+    lo, hi = kwargs.get('plim')
+    nsigma = prior.get('nsigma', 5)
+    loc = prior.get('loc', lo)
+    scale = prior.get('scale', (hi-loc)/nsigma)
+    lp = stats.halfnorm.logpdf(x, loc=loc, scale=scale)
+    return np.where((x >= lo) & (x <= hi), lp, -np.inf)
 
 
 def lnprior_jeffreys(x, **kwargs):
-    """
-    Log-Jeffreys prior based on user-input.  If not specified, mu and sigma
-    will be derived from the init and plim, with plim occurring at 5-sigma
-    for the maximum plim from the mean.
-    """
-    x = np.abs(x)
-    if np.any(x) <= 0: x = 1.e-6
-    scale = 1
-    if 'loc' in kwargs['prior']:
-        loc = np.abs(kwargs['prior']['loc'])
-    else:
-        loc = np.min(np.abs(kwargs['plim']))
-    a, b = np.min(np.abs(kwargs['plim'])), np.max(np.abs(kwargs['plim']))
-    if a <= 0: a = 1e-6
-    return stats.loguniform.logpdf(x, a=a, b=b, loc=loc, scale=scale)
+    x = np.abs(np.asarray(x))
+    prior = kwargs.get('prior', {})
+    lo, hi = kwargs.get('plim')
+    lp = stats.loguniform.logpdf(x, a=lo, b=hi)
+    return np.where((x >= lo) & (x <= hi), lp, -np.inf)
 
 
 def lnprior_flat(x, **kwargs):
-    if (x >= kwargs['plim'][0]) and (x <= kwargs['plim'][1]):
-        return 1.0
-    return -np.inf
+    x = np.asarray(x)
+    lo, hi = kwargs.get('plim')
+    lp = -np.log(hi-lo)
+    return np.where((x >= lo) & (x <= hi), lp, -np.inf)
 
 
-def plot_priors():
+PRIORS = {
+    'gaussian': lnprior_gaussian,
+    'halfnorm': lnprior_halfnorm,
+    'jeffreys': lnprior_jeffreys,
+    'flat': lnprior_flat,
+}
+
+
+def plot_prior(pdicts, log_x=False):
     import matplotlib.pyplot as plt
 
-    # a,b = 0.0001, 1.0
-    a,b = 0.01, 1.25
+    if isinstance(pdicts, dict):
+        pdicts = [pdicts,]
 
-    fig, ax = plt.subplots()
-    x = np.linspace(stats.loguniform.ppf(0.01, a, b), stats.loguniform.ppf(0.99, a, b), 100)
+    n = 2000
+    fig, ax = plt.subplots(figsize=(8,6))
 
-    # ax.plot(x, stats.norm.pdf(x), lw=2, label='norm pdf')
-    ax.plot(x, stats.norm.logpdf(x), lw=2, label='norm logpdf')
+    for i, pdict in enumerate(pdicts):
+        prior_type = pdict.get('prior', {}).get('type', 'gaussian')
+        lnprior_func = PRIORS.get(prior_type, None)
+        if lnprior_func is None:
+            print('Unknown prior type: %s'%prior_type)
+            continue
 
-    # ax.plot(x, stats.loguniform.pdf(x, a, b), lw=2, label='loguniform pdf')
-    ax.plot(x, stats.loguniform.logpdf(x, a, b), lw=2, label='loguniform logpdf')
+        lo, hi = pdict.get('plim')
+        if log_x:
+            x = np.geomspace(lo,hi,n)
+        else:
+            x = np.linspace(lo, hi, n)
+        y = np.exp(np.asarray(lnprior_func(x, **pdict)))
+        if log_x:
+            y *= x
 
-    # ax.plot(x, stats.halfnorm.pdf(x), lw=2, label='halfnorm pdf')
-    ax.plot(x, stats.halfnorm.logpdf(x), lw=2, label='halfnorm logpdf')
+        ax.plot(x, y, lw=2.0, label='Prior %d'%(i+1))
 
-    ax.set_xlim(x[0],x[-1])
-    ax.legend()
+    if log_x:
+        ax.set_xscale('log')
 
-    plt.tight_layout()
+    ax.axhline(0.0, ls='--', c='grey')
+    if len(pdicts) == 1:
+        ax.axvline(lo, ls='--', c='red')
+        ax.axvline(hi, ls='--', c='red')
+    ax.legend(fontsize=8)
     plt.show()
 
 
+def test_plot_prior():
+    # voff
+    # plot_prior({'init':0.0, 'plim':(-200,200.0), 'prior':{'type':'gaussian', 'nsigma':3}})
+
+    # disp
+    # plot_prior({'init':100.0, 'plim':(10.0,300.0), 'prior':{'type':'halfnorm'}})
+    plot_prior([
+        {'init':300.0, 'plim':(100.0,3000.0), 'prior':{'type':'gaussian'}},
+        {'init':300.0, 'plim':(100.0,3000.0), 'prior':{'type':'lognorm'}},
+        {'init':300.0, 'plim':(100.0,3000.0), 'prior':{'type':'halfnorm'}},
+        {'init':300.0, 'plim':(100.0,3000.0), 'prior':{'type':'jeffreys'}},
+    ])
+
+    # amp
+    # plot_prior({'init':0.5, 'plim':(0.0,1.0), 'prior':{'type':'flat'}})
+
+
+
 def main():
-    plot_priors()
+    test_plot_prior()
 
 
 if __name__ == '__main__':

@@ -6,10 +6,8 @@ import scipy.optimize as op
 from tabulate import tabulate
 from typing import Callable, Dict, List, NamedTuple
 
-from badass.components.priors import lnprior_gaussian, lnprior_halfnorm, lnprior_jeffreys, lnprior_flat
-prior_map = {'gaussian': lnprior_gaussian, 'halfnorm': lnprior_halfnorm, 'jeffreys': lnprior_jeffreys, 'flat': lnprior_flat}
-
 from badass.components.finalize import Finalizable
+from badass.components.priors import PRIORS
 
 
 @dataclass
@@ -82,6 +80,10 @@ class FreeParameter(Parameter):
     plim: PLim | List[str | float | int] = field(default_factory=list)
     prior: Dict = None
     has_prior: bool = False
+
+
+    def __post_init__(self):
+        self.has_prior = not self.prior is None
 
 
     def initialize(self, expr_dict, params):
@@ -271,10 +273,10 @@ class ParameterRegistry:
                 continue
 
             prior_type = param.prior['type']
-            if not prior_type in prior_map: # TODO: validate elsewhere
+            if not prior_type in PRIORS: # TODO: validate elsewhere
                 continue
 
-            lp_arr += prior_map[prior_type](param.value, **self.get_param_hyperdict(param.name))
+            lp_arr += PRIORS[prior_type](param.value, **self.get_param_hyperdict(param.name))
 
         return np.sum(lp_arr)
 
