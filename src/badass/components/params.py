@@ -311,16 +311,17 @@ class ParameterRegistry:
 
         self.constraints = []
         for con in self.ctx.cfg.user_constraints:
-            if any([ne.validate(c, local_dict=local_dict) for c in con]):
+            if any([not isinstance(c,(int,float)) and ne.validate(c, local_dict=local_dict) for c in con]):
                 self.ctx.log.info('%s constraint removed because one or more free parameters not available'%con)
                 continue
 
-            val1 = ne.evaluate(con[0],local_dict=local_dict).item()
-            val2 = ne.evaluate(con[1],local_dict=local_dict).item()
-            if val1 < val2:
-                self.ctx.log.info('%s constraint removed because it is violated by the initial values'%con)
-                continue
+            # val1 = ne.evaluate(con[0],local_dict=local_dict).item()
+            # val2 = ne.evaluate(con[1],local_dict=local_dict).item()
+            # if val1 < val2:
+            #     self.ctx.log.info('%s constraint removed because it is violated by the initial values'%con)
+            #     continue
 
+            con = [str(c) for c in con]
             self.constraints.append(con)
         self.ctx.cfg.user_constraints = self.constraints
 
