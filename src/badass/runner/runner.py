@@ -449,7 +449,8 @@ class BadassRunContext(LogObjMixin):
             return np.inf
 
         self.param_reg.update(fit_vals)
-        return -(self.lnprob()[0]) # only care about the first returned value
+        lp, ll = self.lnprob()
+        return -(lp+ll)
 
 
     def lnprob(self):
@@ -462,7 +463,7 @@ class BadassRunContext(LogObjMixin):
 
         # return log-prob and log-like:
         # bootstrap mode will ignore the latter, mcmc will return it as a blob
-        return lp + ll, ll
+        return lp, ll
 
 
     def lnlike(self):
