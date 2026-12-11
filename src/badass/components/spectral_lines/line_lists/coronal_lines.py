@@ -1,3 +1,5 @@
+import astropy.units as u
+
 NeIV_2424 = {'name': 'NeIV_2424', 'center': 2424.403,}
 MgV_2782 = {'name': 'MgV_2782', 'center': 2782.700,}
 MgV_2928 = {'name': 'MgV_2928', 'center': 2928.000,}
@@ -25,5 +27,35 @@ FeVII_6087 = {'name': 'FeVII_6087', 'center': 6087.000,}
 FeX_6374 = {'name': 'FeX_6374', 'center': 6374.510, 'disp': 'NII_6585_DISP',}
 SXII_7611 = {'name': 'SXII_7611', 'center': 7611.000,}
 FeXI_7892 = {'name': 'FeXI_7892', 'center': 7891.800,}
+
+SIVII_2_LAM = (2.48071*u.um).to_value(u.AA)
+SIVII_2 = {'name': 'SIVII_2', 'center': SIVII_2_LAM,}
+
+MGVIII_3_LAM = (3.02795*u.um).to_value(u.AA)
+MGVIII_3 = {'name': 'MGVIII_3', 'center': MGVIII_3_LAM,}
+
+MGIV_4_LAM = (4.48712*u.um).to_value(u.AA)
+MGIV_4 = {'name': 'MGIV_4', 'center': MGIV_4_LAM,}
+
+ARVI_4_LAM = (4.528*u.um).to_value(u.AA)
+ARVI_4 = {'name': 'ARVI_4', 'center': ARVI_4_LAM,}
+
+MGVII_5_LAM = (5.50177*u.um).to_value(u.AA)
+MGVII_5 = {'name': 'MGVII_5', 'center': MGVII_5_LAM,}
+
+MGV_5_LAM = (5.607*u.um).to_value(u.AA)
+MGV_5 = {'name': 'MGV_5', 'center': MGV_5_LAM,}
+
+NEVI_7_LAM = (7.64318*u.um).to_value(u.AA)
+NEVI_7 = {'name': 'NEVI_7', 'center': NEVI_7_LAM,}
+
+ARV_7_LAM = (7.89971*u.um).to_value(u.AA)
+ARV_7 = {'name': 'ARV_7', 'center': ARV_7_LAM,}
+
+NEV_14_LAM = (14.3228*u.um).to_value(u.AA)
+NEV_14 = {'name': 'NEV_14', 'center': NEV_14_LAM,}
+
+NEIII_15_LAM = (15.5509*u.um).to_value(u.AA)
+NEIII_15 = {'name': 'NEIII_15', 'center': NEIII_15_LAM,}
 
 __all__ = [key for key, val in globals().items() if not key.startswith('_') and isinstance(val,dict)]
