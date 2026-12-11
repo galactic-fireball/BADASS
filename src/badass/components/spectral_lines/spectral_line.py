@@ -182,7 +182,17 @@ class SpectralLine(BadassComponent):
             tied_disp_val = SpectralLine.ctx.cfg[self.line_type.lower()].disp
             self.pr.add_param(name=disp_val, expr=tied_disp_val, source=self.name)
 
+        # if the user wants BADASS to determine a good disp init guess, and disp is a free parameter
+        elif (self.line_dict['DISP_ADJUST']) and (isinstance(disp_val,dict)):
+
+            disp_val['plim'] = (max(disp_val['plim'][0], self.disp_res_kms), disp_val['plim'][1])
+            init = 2*self.disp_res_kms
+            if (disp_val['plim'][0] <= init) and (init <= disp_val['plim'][1]):
+                self.ctx.log.info('Adjusting %s disp to %0.04f'%(self.name,init))
+                disp_val['init'] = self.disp_res_kms
+
         param_vals['DISP'] = disp_val
+
 
         # register primary parameters
         for param, param_val in param_vals.items():
