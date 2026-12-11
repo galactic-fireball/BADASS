@@ -146,6 +146,7 @@ class ParameterRegistry:
         self.expr_order = []
 
         self.constraints = []
+        self.extra_expr = {}
 
 
     def add_param(self, **kwargs) -> Parameter:
@@ -176,8 +177,9 @@ class ParameterRegistry:
 
     def initialize(self, expr_dict):
         invalid = []
+        self.extra_expr = expr_dict
         for p in self.params.values():
-            if not p.initialize(expr_dict, self.params):
+            if not p.initialize(self.extra_expr, self.params):
                 invalid.append(p.name)
         [self.params.pop(pname,None) for pname in invalid]
 
@@ -210,6 +212,10 @@ class ParameterRegistry:
         for p in self.free_params.values():
             theta[p.idx] = p.value
         return theta
+
+
+    def get_fparam_idx(self, param_name):
+        return self.free_params[param_name].idx
 
 
     def get_fit_bounds(self):
@@ -254,7 +260,7 @@ class ParameterRegistry:
         lp_arr = [0.0 if p.plim[0] <= p.value <= p.plim[1] else -np.inf for p in self.free_params.values()]
 
         # Loop through soft constraints
-        local_dict = self.get_param_dict()
+        local_dict = self.get_param_dict() | self.extra_expr
         for expr1, expr2 in self.constraints:
             con_pass = ne.evaluate(expr1, local_dict=local_dict).item() - ne.evaluate(expr2, local_dict=local_dict).item() >= 0
             lp_arr.append(0.0 if con_pass else -np.inf)
@@ -301,7 +307,7 @@ class ParameterRegistry:
 
 
     def validate_constraints(self):
-        local_dict = self.get_param_dict()
+        local_dict = self.get_param_dict() | self.extra_expr
 
         self.constraints = []
         for con in self.ctx.cfg.user_constraints:
@@ -322,7 +328,7 @@ class ParameterRegistry:
     def get_constraints(self):
         def eval_con(x, self, expr1, expr2):
             self.update(x)
-            local_dict = self.get_param_dict()
+            local_dict = self.get_param_dict() | self.extra_expr
             r1 = ne.evaluate(expr1, local_dict=local_dict).item()
             r2 = ne.evaluate(expr2, local_dict=local_dict).item()
             return r1 - r2
