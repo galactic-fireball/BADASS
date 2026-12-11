@@ -216,6 +216,76 @@ class BinsPipeline(IFUPipeline):
             plt.close()
 
 
+    def finalize(self):
+        self.make_parameter_maps()
+
+
+    def make_parameter_maps(self):
+        maps = {}
+        bf_results = {name: res[-1] for name, res in self.source_results.items()}            
+
+        maxx, maxy = 0, 0
+        for name, res in bf_results.items():
+            x, y = [int(v) for v in name.split('_')[1:]]
+            maxx, maxy = max(maxx,x), max(maxy, y)
+
+        for name, res in bf_results.items():
+            x, y = [int(v) for v in name.split('_')[1:]]
+            for param in res.final_params.values():
+                if not param.name in maps:
+                    # shape = (row, col) = (ny,nx)
+                    maps[param.name] = np.full((maxy,maxx), np.nan)
+                maps[param.name][y,x] = param.best_fit
+
+        result_fits = fits.HDUList()
+        result_fits.append(fits.PrimaryHDU()) # TODO: metadata
+        for name, data in maps.items():
+            result_fits.append(fits.ImageHDU(data, name=name))
+
+        outfile = self.outdir.joinpath('parameter_maps.fits')
+        result_fits.writeto(outfile, overwrite=True)
+
+
+    @staticmethod
+    def rebuild_parameter_maps(out_dir):
+        spax_dirs = list(out_dir.glob('bin_*'))
+        if len(spax_dirs) == 0:
+            return
+
+        mx, my = 0,0
+        for sd in spax_dirs:
+            x,y = [int(v) for v in sd.name.split('_')[1:]]
+            mx, my = max(mx,x), max(my,y)
+        mx+=1
+        my+=1
+
+        maps = {}
+        for sd in spax_dirs:
+            x,y = [int(v) for v in sd.name.split('_')[1:]]
+            pt_file = sd.joinpath('ml_result', 'par_table.fits')
+            if not pt_file.exists():
+                continue
+            hdu = fits.open(pt_file)
+            pt = hdu[1].data
+            hdu.close()
+
+            for name, best_fit, sigma, flag in pt:
+                if not name in maps:
+                    # shape = (row, col) = (my, mx)
+                    maps[name] = np.full((my,mx), np.nan)
+                maps[name][y,x] = float(best_fit)
+
+        result_fits = fits.HDUList()
+        result_fits.append(fits.PrimaryHDU()) # TODO: metadata
+        for name, data in maps.items():
+            result_fits.append(fits.ImageHDU(data, name=name))
+
+        outfile = out_dir.joinpath('parameter_maps.fits')
+        result_fits.writeto(outfile, overwrite=True)
+
+
+
+
 @dataclass
 class AperturesPipeline(IFUPipeline):
     area_types = ['aperture','apertures',]
