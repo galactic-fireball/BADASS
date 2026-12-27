@@ -24,7 +24,7 @@ warnings.filterwarnings('ignore', category=RuntimeWarning)
 warnings.filterwarnings('ignore', category=UserWarning) 
 
 
-from badass.input.input import BadassSpec
+from badass.reader import BadassReader
 from badass.runner.pipeline import BadassPipeline
 from badass.utils.config import BadassConfig
 from badass.utils.logger import BadassLogger
@@ -37,7 +37,7 @@ def run_BADASS(inputs, **kwargs):
     cfg = BadassConfig.get_config_from_args(kwargs)
     logger.set_level(cfg.io.log_level)
     logger.debug('configuration parsed')
-    source = BadassSpec.get_inputs(inputs, cfg)
+    source = BadassReader.read_inputs(inputs, cfg)
 
     pipeline = BadassPipeline.init(source, cfg)
     results = pipeline.run()

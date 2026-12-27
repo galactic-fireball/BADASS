@@ -54,7 +54,7 @@ def create_input_plot(ctx):
 
     ax1.set_title(r'Input Spectrum', fontsize=fontsize)
     ax1.set_xlabel(r'$\lambda_{\rm{rest}}$ ($\mathrm{\AA}$)', fontsize=fontsize)
-    ax1.set_ylabel(r'$f_\lambda$ ($10^{%d}$ erg cm$^{-2}$ s$^{-1}$ $\mathrm{\AA}^{-1}$)' % (np.log10(ctx.source.flux_norm)), fontsize=fontsize)
+    ax1.set_ylabel(r'$f_\lambda$ ($10^{%d}$ erg cm$^{-2}$ s$^{-1}$ $\mathrm{\AA}^{-1}$)' % (np.log10(ctx.source.reader.flux_norm)), fontsize=fontsize)
     ax1.set_xlim(np.min(ctx.fit_wave), np.max(ctx.fit_wave))
     ax1.legend(loc='best')
 
@@ -308,10 +308,10 @@ def plot_best_model(result, outdir=None):
     for ax in [dm_ax, line_ax]:
         ax.set_xlim(wave[0], wave[-1])
         ax.set_xticklabels([])
-        if result.ctx.source.flux_norm == 1.0:
+        if result.ctx.source.reader.flux_norm == 1.0:
             ax.set_ylabel(r'$f_\lambda$ (erg cm$^{-2}$ s$^{-1}$ $\mathrm{\AA}^{-1}$)')
         else:
-            ax.set_ylabel(r'$f_\lambda$ ($10^{%d}$ erg cm$^{-2}$ s$^{-1}$ $\mathrm{\AA}^{-1}$)'%int(np.log10(result.ctx.source.flux_norm)))
+            ax.set_ylabel(r'$f_\lambda$ ($10^{%d}$ erg cm$^{-2}$ s$^{-1}$ $\mathrm{\AA}^{-1}$)'%int(np.log10(result.ctx.source.reader.flux_norm)))
     dm_ax.legend()
     dm_ax.set_title(r'%s'%result.ctx.source.name)
 

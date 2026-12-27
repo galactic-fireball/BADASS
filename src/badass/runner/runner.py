@@ -10,13 +10,15 @@ import shutil
 from tabulate import tabulate
 from typing import NamedTuple
 
+import spark.constants as sc
+from spark.io.models import SparkSpec
 from spark.plot import add_ax_labels
+from spark.utils import to_obs
 
 from badass.components.params import ParameterRegistry
 from badass.components.blobs import BlobRegistry
 from badass.components.templates.common import initialize_templates
 from badass.components.spectral_lines.spectral_line import SpectralLine
-from badass.input.input import BadassSpec
 from badass.utils import metrics, plotting
 from badass.utils.config import BadassConfig
 import badass.utils.constants as bc
@@ -161,7 +163,6 @@ class BadassResult:
             self.ctx.log.info('\n'+tbl_out)
 
 
-
     def quick_view(self):
         fig, ax = plt.subplots()
 
@@ -217,9 +218,9 @@ class BadassResult:
         metadata = {
             'z': self.ctx.source.target.z,
             'med_noise': np.nanmedian(self.ctx.fit_err),
-            'velscale': self.ctx.source.velscale,
+            'velscale': self.ctx.velscale,
             'fit_norm': self.ctx.fit_norm,
-            'flux_norm': self.ctx.source.flux_norm,
+            'flux_norm': self.ctx.source.reader.flux_norm,
             'par_cnt': self.ctx.param_reg.free_count,
         }
         metadata = metadata | self.metrics
@@ -272,17 +273,20 @@ class FitReg(NamedTuple):
         return self.__str__()
 
 
+# TODO: each Runner provides required inputs and guaranteed outputs
+
 @dataclass
 class BadassRunContext(LogObjMixin):
     result_cls = BadassResult
 
-    source: BadassSpec
+    source: SparkSpec
     cfg: BadassConfig
     log: BadassLogger = None
     outdir: pathlib.Path = None
 
     fit_reg: FitReg = None
     fit_norm: float = 1.0
+    velscale: float = 0.0
 
     # The spectral data currently being fit
     fit_wave: np.ndarray = None
@@ -290,6 +294,8 @@ class BadassRunContext(LogObjMixin):
     fit_err: np.ndarray = None
     fit_mask: np.ndarray = None
     model: np.ndarray = None
+    inst_disp: np.ndarray | float = None
+    obs_wave: np.ndarray = None
 
     err_log: str = None
 
@@ -309,12 +315,16 @@ class BadassRunContext(LogObjMixin):
     def __post_init__(self):
         self.cosmology = LambdaCDM(**self.cfg.fit.cosmology.dict())
 
-        if self.fit_wave is None:
-            self.fit_wave = self.source.wave
-        if self.fit_flux is None:
-            self.fit_flux = self.source.flux
-        if self.fit_err is None:
-            self.fit_err = self.source.err
+        self.fit_wave = self.source.wave.to_value(sc.WAVE_UNIT_AA)
+        self.obs_wave = to_obs(self.fit_wave, z=self.source.target.z)
+        self.fit_flux = self.source.flux.to_value(sc.FLUX_UNIT_AA)
+        self.fit_err = self.source.err.to_value(sc.FLUX_UNIT_AA)
+
+        if self.velscale == 0.0:
+            self.velscale = self.source.reader.get_velscale(self)
+
+        if self.inst_disp is None:
+            self.inst_disp = self.source.reader.get_inst_disp(self)
 
         self.set_fit_region()
 
@@ -341,7 +351,7 @@ class BadassRunContext(LogObjMixin):
 
         # Correct for galactic extinction
         ebv = get_ebv(self.source.target.ra, self.source.target.dec, dust_cache=self.cfg.io.dust_cache)
-        self.fit_flux = ccm_unred(self.source.obs_wave, self.fit_flux, ebv)
+        self.fit_flux = ccm_unred(self.obs_wave, self.fit_flux, ebv)
 
         # Normalize the fit flux
         self.fit_norm = np.nanmax(self.fit_flux)
@@ -432,7 +442,8 @@ class BadassRunContext(LogObjMixin):
         self.fit_wave = self.fit_wave[reg_mask]
         self.fit_flux = self.fit_flux[reg_mask]
         self.fit_err = self.fit_err[reg_mask]
-        self.source.set_fit_region(self.fit_reg)
+        self.obs_wave = self.obs_wave[reg_mask]
+        self.inst_disp = self.inst_disp[reg_mask]
 
 
     def finalize(self):

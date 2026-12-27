@@ -3,7 +3,8 @@ import pathlib
 import shutil
 from typing import List
 
-from badass.input.input import BadassSpec
+from spark.io.models import SparkSpec
+
 from badass.runner.runner import BadassRunContext, BadassResult
 from badass.runner.bootstrap import MLRunner
 from badass.runner.mcmc import MCMCRunner
@@ -14,8 +15,8 @@ from badass.utils.logger import BadassLogger, LogObjMixin
 @dataclass
 class BadassPipeline(LogObjMixin):
 
-    source: BadassSpec = None
-    cfg: BadassConfig = None
+    source: SparkSpec
+    cfg: BadassConfig
     log: BadassLogger = None
     outdir: pathlib.Path = None
     primary: bool = True
@@ -59,6 +60,9 @@ class BadassPipeline(LogObjMixin):
     def __post_init__(self):
         # TODO: self.start_time = time.time()
 
+        if self.source is None:
+            return
+
         if self.outdir is None:
             if not self.cfg.io.output_dir is None:
                 self.outdir = self.cfg.io.output_dir
@@ -93,8 +97,6 @@ class BadassPipeline(LogObjMixin):
         if self.primary:
             # Write all the buffered logs to a file
             BadassLogger().set_output(self.outdir)
-            if not isinstance(self.source, list):
-                self.source.log.set_output(self.outdir)
 
         self.log.info('Pipeline setup complete')
 

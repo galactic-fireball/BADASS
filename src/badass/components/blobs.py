@@ -177,7 +177,7 @@ class LineVelBlob(Blob):
 
         if (LineVelBlob.interp_ftn is None) and (not ctx is None):
             # TODO: is this correct given possible log rebinning?
-            LineVelBlob.interp_ftn = interp1d(ctx.fit_wave, np.arange(len(ctx.fit_wave))*ctx.source.velscale, kind='linear', bounds_error=False)
+            LineVelBlob.interp_ftn = interp1d(ctx.fit_wave, np.arange(len(ctx.fit_wave))*ctx.velscale, kind='linear', bounds_error=False)
 
 
     def compute(self, ctx, kwargs):
@@ -208,7 +208,7 @@ class IndexBlob(Blob):
 
 
     def compute(self, ctx, kwargs):
-        self.cur_val = float(ba_utils.find_nearest(ctx.source.wave,self.wave)[1])
+        self.cur_val = float(ba_utils.find_nearest(ctx.fit_wave,self.wave)[1])
         return self.cur_val
 
 
@@ -265,9 +265,9 @@ class ContinuumBlob(Blob):
     def compute(self, ctx, kwargs):
         conts = ContinuumBlob.get_conts_at_idx(ctx, self.idx)
         self.cur_val.update({
-            'F_CONT_TOT_%d'%self.wave: conts['TOTAL']*ctx.source.flux_norm*ctx.fit_norm,
-            'F_CONT_AGN_%d'%self.wave: conts['AGN']*ctx.source.flux_norm*ctx.fit_norm,
-            'F_CONT_HOST_%d'%self.wave: conts['HOST']*ctx.source.flux_norm*ctx.fit_norm,
+            'F_CONT_TOT_%d'%self.wave: conts['TOTAL']*ctx.source.reader.flux_norm*ctx.fit_norm,
+            'F_CONT_AGN_%d'%self.wave: conts['AGN']*ctx.source.reader.flux_norm*ctx.fit_norm,
+            'F_CONT_HOST_%d'%self.wave: conts['HOST']*ctx.source.reader.flux_norm*ctx.fit_norm,
         })
         self.cur_val.update({
             'L_CONT_TOT_%d'%self.wave: flux_to_lum(self.cur_val['F_CONT_TOT_%d'%self.wave], ctx.source.target.z, cosmo=ctx.cosmology),
@@ -344,7 +344,7 @@ class ComponentBlob(Blob):
             return self.cur_val
 
         flux = simpson(self.comp_spec, ComponentBlob.obs_wave)
-        flux = np.abs(flux)*ctx.source.flux_norm*ctx.fit_norm
+        flux = np.abs(flux)*ctx.source.reader.flux_norm*ctx.fit_norm
         self.cur_val[self.name+'_FLUX'] = np.log10(flux) if flux != 0.0 else flux
 
         self.cur_val[self.name+'_LUM'] = np.log10(flux_to_lum(flux, ctx.source.target.z, cosmo=ctx.cosmology)) if flux != 0.0 else 0.0
@@ -374,7 +374,7 @@ class LineComponentBlob(ComponentBlob):
     def compute(self, ctx, kwargs):
         super().compute(ctx, kwargs)
 
-        self.cur_val[self.line.name+'_FWHM'] = calculate_fwhm(ctx.fit_wave, self.comp_spec, ctx.source.velscale)
+        self.cur_val[self.line.name+'_FWHM'] = calculate_fwhm(ctx.fit_wave, self.comp_spec, ctx.velscale)
         self.cur_val[self.line.name+'_W80'] = calculate_w80(ctx.fit_wave, self.comp_spec, self.line.center)
 
         # compute number of pixels (NPIX)
@@ -428,7 +428,7 @@ class CombinedLineComponentBlob(LineComponentBlob):
 
         # get the LineVel blob associated with this line
         line_vel = ctx.blob_reg.get_blob(self.name+'_LINE_VEL').cur_val
-        vel = np.arange(len(ctx.fit_wave))*ctx.source.velscale - line_vel
+        vel = np.arange(len(ctx.fit_wave))*ctx.velscale - line_vel
 
         norm = simpson(self.comp_spec,vel)
         voff = simpson(vel*self.comp_spec,vel) / norm

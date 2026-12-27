@@ -8,7 +8,7 @@ def scale_fit_norm_finalize(ctx, val):
 
 
 def scale_flux_norm_finalize(ctx, val):
-    return val * ctx.source.flux_norm
+    return val * ctx.source.reader.flux_norm
 
 
 def log_finalize(ctx, val):

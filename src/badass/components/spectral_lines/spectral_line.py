@@ -263,11 +263,11 @@ class SpectralLine(BadassComponent):
         # emission line so we can correct for the resolution at every iteration.
         # TODO: make this common
         # TODO: is this correct? should be over the observed wave?
-        disp_res_ftn = interp1d(SpectralLine.ctx.source.wave,SpectralLine.ctx.source.disp_res,kind='linear',bounds_error=False,fill_value=(1.e-10,1.e-10))
+        disp_res_ftn = interp1d(SpectralLine.ctx.fit_wave,SpectralLine.ctx.inst_disp,kind='linear',bounds_error=False,fill_value=(1.e-10,1.e-10))
         # Interpolation function that maps x (in angstroms) to pixels so we can get the exact
         # location in pixel space of the emission line.
-        x_pix = np.array(range(len(SpectralLine.ctx.source.wave)))
-        pix_interp_ftn = interp1d(SpectralLine.ctx.source.wave,x_pix,kind='linear',bounds_error=False,fill_value=(1.e-10,1.e-10))
+        x_pix = np.array(range(len(SpectralLine.ctx.fit_wave)))
+        pix_interp_ftn = interp1d(SpectralLine.ctx.fit_wave,x_pix,kind='linear',bounds_error=False,fill_value=(1.e-10,1.e-10))
 
         self.center_pix = float(pix_interp_ftn(self.center)) # line center in pixels
         self.disp_res_ang = float(disp_res_ftn(self.center)) # instrumental FWHM resolution in angstroms
