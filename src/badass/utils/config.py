@@ -82,6 +82,7 @@ class PlotOptions(CustomBaseModel):
     style: Literal['dark', 'light'] = Field('dark', description='Plotting style')
     best_model: bool = Field(True, description='Plot the best model')
     plotly_html: bool = Field(False, description='Create plotly html of the best fit model')
+    debug_plots: bool = Field(False, description='Create various debug plots')
 
 
 class OutputOptions(CustomBaseModel):

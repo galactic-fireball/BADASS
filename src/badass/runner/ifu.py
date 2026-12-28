@@ -13,10 +13,7 @@ from badass.utils import plotting
 
 @dataclass
 class IFUPipeline(SurveyPipeline):
-    area_types = ['general',]
-
-    single_sources: dict = field(default_factory=dict)
-    source_results: dict = field(default_factory=dict)
+    area_types = []
 
     @staticmethod
     def setup_map_spec_axes(cube):
@@ -75,13 +72,11 @@ class SpaxelsPipeline(IFUPipeline):
             # TODO: different cfg (user lines) for each spaxel
             spaxel_cfg = copy.deepcopy(self.cfg)
             source_spax = self.source.spax(*spaxel)
+            source_spax.reader = self.source.reader
 
-            spaxel_out_dir = spaxel_cfg.io.output_dir.joinpath(self.source.name, source_spax.name)
-            if skip_existing(spaxel_out_dir, spaxel_cfg.io.overwrite):
+            spaxel_cfg.io.output_dir = spaxel_cfg.io.output_dir.joinpath(self.source.name, source_spax.name)
+            if skip_existing(spaxel_cfg.io.output_dir, spaxel_cfg.io.overwrite):
                 continue
-
-            spaxel_cfg.io.output_dir = spaxel_out_dir
-            spaxel_out_dir.mkdir(parents=True, exist_ok=True)
 
             if plot:
                 ax.scatter(source_spax.x, source_spax.y, color='red', marker='x', s=30)
@@ -190,17 +185,15 @@ class BinsPipeline(IFUPipeline):
                 center = (bxs+(width/2), bys+(height/2))
                 bin_name = 'bin_%d_%d'%(bnx,bny)
                 source_bin = self.source.aperture('rectangular', center, width=width, height=height, name=bin_name)
+                source_bin.reader = self.source.reader
 
-                bin_out_dir = bin_cfg.io.output_dir.joinpath(self.source.name, source_bin.name)
-                if skip_existing(bin_out_dir, bin_cfg.io.overwrite):
+                bin_cfg.io.output_dir = bin_cfg.io.output_dir.joinpath(self.source.name, source_bin.name)
+                if skip_existing(bin_cfg.io.output_dir, bin_cfg.io.overwrite):
                     continue
 
                 if plot:
                     source_bin.add_to_plot(cube_ax)
                     source_bin.add_spec_plot(spec_ax, norm=True)
-
-                bin_cfg.io.output_dir = bin_out_dir
-                bin_out_dir.mkdir(parents=True, exist_ok=True)
 
                 self.single_sources[source_bin.name] = (source_bin, bin_cfg)
                 bny += 1
@@ -284,8 +277,6 @@ class BinsPipeline(IFUPipeline):
         result_fits.writeto(outfile, overwrite=True)
 
 
-
-
 @dataclass
 class AperturesPipeline(IFUPipeline):
     area_types = ['aperture','apertures',]
@@ -305,17 +296,16 @@ class AperturesPipeline(IFUPipeline):
             kwargs = {k:v for k,v in ap.model_dump().items() if k in ['width','height','radius','a','b','theta']}
             kwargs['name'] = ap_name
             source_ap = self.source.aperture(ap.shape, ap.center, **kwargs)
+            source_ap.reader = self.source.reader
 
-            ap_out_dir = ap_cfg.io.output_dir.joinpath(self.source.name, source_ap.name)
-            if skip_existing(ap_out_dir, ap_cfg.io.overwrite):
+            ap_cfg.io.output_dir = ap_cfg.io.output_dir.joinpath(self.source.name, source_ap.name)
+            if skip_existing(ap_cfg.io.output_dir, ap_cfg.io.overwrite):
                 continue
 
             if plot:
                 source_ap.add_to_plot(cube_ax)
                 source_ap.add_spec_plot(spec_ax, norm=True)
 
-            ap_cfg.io.output_dir = ap_out_dir
-            ap_out_dir.mkdir(parents=True, exist_ok=True)
             self.single_sources[source_ap.name] = (source_ap, ap_cfg)
 
         if plot:

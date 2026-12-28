@@ -1,9 +1,12 @@
+import numpy as np
 import pathlib
 
 from spark.io import load_spectral_product
 from spark.io.models import SparkSpec
+from spark.utils import to_rest
 
 from badass.utils.logger import LogObjMixin
+from badass.utils.utils import log_rebin
 
 
 class BadassReader(LogObjMixin):
@@ -102,3 +105,28 @@ class BadassReader(LogObjMixin):
                 return cls.from_path(input_data, cfg)
 
         return cls.from_format(input_data, cfg)
+
+
+class LogRebinReader(BadassReader):
+
+    @classmethod
+    def get_velscale(cls, ctx):
+        plot = ctx.cfg.io.plots.debug_plots
+
+        if plot:
+            fig, ax = plt.subplots()
+            ax.step(ctx.fit_wave, ctx.fit_flux, label='Original')
+
+        # rebin in observed frame
+        ctx.fit_flux, log_lam, velscale = log_rebin(ctx.obs_wave, ctx.fit_flux, velscale=None, flux=False, oversample=ctx.cfg.fit.log_rebin_oversample)
+
+        ctx.fit_err, _, _ = log_rebin(ctx.obs_wave, ctx.fit_err, velscale=velscale, flux=False, oversample=ctx.cfg.fit.log_rebin_oversample)
+        ctx.obs_wave = np.exp(log_lam)
+        ctx.fit_wave = to_rest(ctx.obs_wave, z=ctx.source.target.z)
+
+        if plot:
+            ax.step(ctx.fit_wave, ctx.fit_flux, label='Log Rebin')
+            ax.legend()
+            plt.savefig(ctx.cfg.io.output_dir.joinpath('log_rebin.png'))
+
+        return velscale

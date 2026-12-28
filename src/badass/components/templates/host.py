@@ -1,5 +1,6 @@
 from astropy.io import fits
 import numpy as np
+from scipy.interpolate import interp1d
 
 import badass.utils.constants as consts
 from badass.components.templates.common import BadassTemplate, convolve_gauss_hermite, gaussian_filter1d, nnls, template_rfft

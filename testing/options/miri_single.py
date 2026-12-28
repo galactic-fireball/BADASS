@@ -35,9 +35,9 @@ comp = {
     'fit_power': True,
 }
 
-user_lines = {
-    "FEAT1": {"center":54466.91,"line_type":"user","line_profile":"gaussian","ncomp":1,"line_type":"na"},
-    "FEAT2": {"center":55029.82,"line_type":"user","line_profile":"gaussian","ncomp":1,"line_type":"na"},
-    "FEAT3": {"center":56090.69,"line_type":"user","line_profile":"gaussian","ncomp":1,"line_type":"na"},
-}
+user_lines = [
+    {'name': 'FEAT1', 'center': 54466.91,},
+    {'name': 'FEAT2', 'center': 55029.82,},
+    {'name': 'FEAT3', 'center': 56090.69,},
+]
 
